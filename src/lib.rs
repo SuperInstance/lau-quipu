@@ -41,7 +41,9 @@ impl fmt::Display for QuipuError {
         match self {
             QuipuError::NotAnInteger(v) => write!(f, "{v} is not an integer"),
             QuipuError::TooLarge => write!(f, "value or position is too large"),
-            QuipuError::InvalidKnot { position } => write!(f, "invalid knot at position {position}"),
+            QuipuError::InvalidKnot { position } => {
+                write!(f, "invalid knot at position {position}")
+            }
             QuipuError::UnknownParent(id) => write!(f, "no cord named {id}"),
             QuipuError::DuplicateCord(id) => write!(f, "a cord named {id} already exists"),
             QuipuError::InvalidArgument(what) => write!(f, "invalid {what}"),
@@ -381,10 +383,7 @@ impl Quipu {
         let parent_depth = if parent.0 == "primary" {
             1
         } else {
-            self.cords
-                .get(parent)
-                .map(|c| c.depth())
-                .unwrap_or(1)
+            self.cords.get(parent).map(|c| c.depth()).unwrap_or(1)
         };
         cord.cord_type = match parent_depth {
             1 => CordType::Secondary,
@@ -493,12 +492,7 @@ impl Quipu {
 
     /// Maximum depth of the cord hierarchy.
     pub fn depth(&self) -> u32 {
-        let max_child = self
-            .cords
-            .values()
-            .map(|c| c.depth())
-            .max()
-            .unwrap_or(1);
+        let max_child = self.cords.values().map(|c| c.depth()).max().unwrap_or(1);
         self.primary_cord.depth().max(max_child)
     }
 
@@ -857,7 +851,8 @@ mod tests {
     #[test]
     fn test_quipu_is_conserved() {
         let mut q = Quipu::new(HashMap::new(), 0);
-        q.primary_cord.add_knot(Knot::new(KnotType::LongKnot(10.0), 0));
+        q.primary_cord
+            .add_knot(Knot::new(KnotType::LongKnot(10.0), 0));
         assert!(q.is_conserved(10.0, 0.01).unwrap());
         assert!(!q.is_conserved(5.0, 0.01).unwrap());
     }

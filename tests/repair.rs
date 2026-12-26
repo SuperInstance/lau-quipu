@@ -42,7 +42,9 @@ fn duplicate_reserved_and_orphan_cords_are_refused() {
     q.add_cord(&root(), cord("a", &[1.0])).unwrap();
     assert!(q.add_cord(&root(), cord("a", &[2.0])).is_err());
     assert!(q.add_cord(&root(), cord("primary", &[2.0])).is_err());
-    assert!(q.add_cord(&CordId::new("nobody"), cord("b", &[2.0])).is_err());
+    assert!(q
+        .add_cord(&CordId::new("nobody"), cord("b", &[2.0]))
+        .is_err());
     assert_eq!(q.total_value().unwrap(), 1.0);
 }
 
