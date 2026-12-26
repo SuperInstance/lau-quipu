@@ -1,8 +1,9 @@
 [package]
 name = "lau-quipu"
-version = "0.1.0"
+version = "0.2.0"
+exclude = ["AGENT.md", "memory/"]
 edition = "2021"
-description = "Inca quipu-inspired hierarchical tensor encoding"
+description = "Quipu-themed store of integers as base-10 digit knots on a tree of named cords (not a tensor library)"
 license = "MIT"
 repository = "https://github.com/SuperInstance/lau-quipu"
 
