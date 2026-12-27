@@ -1,61 +1,54 @@
 # lau-quipu
 
-Inca quipu-inspired hierarchical tensor encoding. Position on the cord is the coordinate, knot type is the value, cord hierarchy is the dimension. This is a sparse tensor encoding that predates computer science by 500 years.
+A quipu-themed store of integers as base-10 digit knots on a tree of named cords; it is not a tensor library and does no tensor arithmetic.
 
 ## The concept in 60 seconds
 
-A **quipu** is a system of knotted cords used by the Inca to encode data. The main cord holds subsidiary cords. Each cord's position, knot type, and color encode different values. Hierarchy gives you dimensions — it's a sparse tensor before tensors had a name.
+A **quipu** is a system of knotted cords used by the Inca to record data. A main cord holds subsidiary cords, and knots record numbers.
 
-This crate implements quipu as a data structure:
+This crate implements that as a data structure:
 
-- **Cords** are sequences of knots (values)
-- **Knot types** encode different scales (units, tens, hundreds — or arbitrary values)
-- **Hierarchical cords** give you multi-dimensional data
-- **Encoding/decoding** converts between quipu representation and native Rust types
-- **Tensor operations** on quipu-encoded data — add, multiply, contract
-
-The insight: some data is naturally hierarchical. Quipu encode that hierarchy in the physical structure of the representation.
+- **Cords** hold numbers, one per knot position
+- **Knots** are base-10 digits; several knots at one position make a multi-digit number, with a marker knot for the minus sign
+- **Hierarchy** records which cord hangs from which
+- **Encoding** accepts integers up to 2^53 in magnitude; fractions, NaN and infinity are errors
+- **Conservation checks** compare a quipu's total with the total you expect
 
 ## Quick start
 
 ```rust
-use lau_quipu::{Quipu, Cord, Knot, QuipuTensor};
+use lau_quipu::{Cord, CordId, CordType, Quipu, QuipuError};
+use std::collections::HashMap;
 
-// Build a quipu with hierarchical cords
-let mut quipu = Quipu::new("census_data");
+fn main() -> Result<(), QuipuError> {
+    let mut quipu = Quipu::new(HashMap::new(), 0);
 
-// Main cord with subsidiary cords
-let mut population = Cord::new("population");
-population.add_knot(Knot::figure_eight(100));  // 100
-population.add_knot(Knot::long(30));           // 30
-population.add_knot(Knot::single(5));          // 5
+    let mut population = Cord::new(CordId::new("population"), "white", CordType::Secondary);
+    population.encode(&[100.0, 30.0, 5.0])?;
+    quipu.add_cord(&CordId::new("primary"), population)?;
 
-quipu.add_cord(population);
-
-// Convert to tensor representation
-let tensor = QuipuTensor::from_quipu(&quipu);
-let total: f64 = tensor.sum();
-
-// Encode/decode roundtrip
-let encoded = quipu.encode();
-let decoded = Quipu::decode(&encoded);
-assert_eq!(quipu, decoded);
+    assert_eq!(quipu.total_value()?, 135.0);
+    assert!(quipu.is_conserved(135.0, 0.0)?);
+    assert_eq!(quipu.decode_tensor()?["population"], vec![100.0, 30.0, 5.0]);
+    Ok(())
+}
 ```
 
 ## Key types
 
 | Type | What it is |
 |------|-----------|
-| `Quipu` | A collection of cords — the top-level data structure |
-| `Cord` | A sequence of knots, optionally with subsidiary cords |
-| `Knot` | A value encoding — figure-eight, long, single, or custom |
-| `QuipuTensor` | Sparse tensor representation of quipu-encoded data |
-| `QuipuEncoder` | Serialize/deserialize quipu to/from bytes |
+| `Quipu` | A primary cord and the cords hanging from it |
+| `Cord` | A sequence of knots with a colour, parent and children |
+| `Knot` | A knot type, position, value and optional label |
+| `QuipuRegistry` | Named quipus with statistics and total checks |
+
+The types implement `serde` `Serialize` and `Deserialize`.
 
 ## Contributing
 
 [Open an issue](https://github.com/SuperInstance/lau-quipu/issues) or PR. Interesting directions:
 
 - Color encoding as type metadata
-- Multi-dimensional tensor operations on quipu
+- Fractional values
 - Visualization of quipu structure
